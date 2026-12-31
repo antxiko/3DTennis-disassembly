@@ -1,0 +1,335 @@
+# Lo que hace cada linea del programa en BASIC. tools/listado.py lo junta con los bytes del cartucho y lo mete en src/tennis3d.asm.
+#   B linea  titulo de un bloque          R linea  nombre de una rutina (lo que se llama con GOSUB)
+#   C linea o desde-hasta  comentario     V variable  que guarda
+B 1000 LA FICHA (comentarios del autor)
+C 1000-1130 El titulo, el autor (Toshiki Fujiwara, para ASCII) y un aviso: nada de este programa se puede usar sin permiso
+B 1140 PREPARAR EL PROGRAMA
+C 1140 300 bytes para textos. Las variables sin signo, con decimales
+C 1150 Pantalla de textos y sin ruido en las teclas
+C 1160 Las listas. SC$ y GF$ no se usan nunca
+C 1170 Los dibujos de andar: 1, 2, 3, 2
+C 1180 Verdadero y falso
+C 1190-1220 Como se llama cada mando
+C 1230-1240 Las teclas F1 y F6 del autor, para volver a la pantalla de textos y a sus colores. Al jugador no le sirven de nada
+C 1250 Sin la linea de las teclas de funcion
+C 1260 Baraja el azar con el reloj
+C 1270 Para escribir en la pantalla de graficos
+C 1280 Lo que va dejando el jugador de la portada
+C 1290 El volumen de las tres voces
+C 1300-1310 Las seis rutinas en codigo maquina, con los nombres que les puso el autor
+C 1320 Llamar a una rutina de la BIOS
+C 1330 Cargar los dibujos de los sprites
+C 1340 Cargar las cifras y el publico
+C 1350 Colocar a los jugadores y la pelota
+C 1360 Escribir el marcador
+C 1370 El punto entero
+B 2000 LA PORTADA
+C 2000-2030 Letrero del autor: demostraciones
+C 2040 Pantalla de graficos, amarilla
+C 2050 Volumen, y carga los sprites
+C 2060 Cualquier boton salta la portada
+C 2070 A partir de ahora se miran
+C 2080 Siete rotulos "3D TENNIS", uno por renglon
+C 2090 Cada uno de un color
+C 2100 Cuatro sprites cada uno
+C 2110 Cada rotulo acaba 24 puntos mas a la izquierda que el de arriba
+C 2120 y 20 lineas mas abajo
+C 2130 Entran por la izquierda, de ocho en ocho puntos
+C 2140-2160 Los trozos que aun no han entrado no se ponen
+C 2170 El trozo "3D", siempre negro
+C 2180-2200 "TE", "NN" e "IS", del color del rotulo
+C 2210 Otro paso
+C 2220 Una raya debajo
+C 2230 El rotulo siguiente
+C 2240 Separacion
+C 2250 Letras azules
+C 2260 El jugador cruza de izquierda a derecha y va dejando el letrero de ASCII
+C 2270 Letras negras
+C 2280 Vuelve hasta la mitad y borra lo que pisa
+C 2290 Se para
+C 2300 La pelota grande cae por la derecha, en parabola
+C 2310 y bota otra vez hasta llegar a el
+C 2320 Echa el brazo atras
+C 2330 Un instante
+C 2340 y le da
+C 2350-2370 La pelota sale disparada a la derecha
+C 2380 El jugador se va por la izquierda, borrando el resto
+C 2390 y desaparece
+C 2400-2420 Otra pelota, negra, cruza la pantalla a botes
+C 2430 y desaparece
+B 3000 ELEGIR LA PARTIDA
+C 3000-3030 Letrero del autor: elegir el modo de juego
+C 3040 Sin efecto: quita la trampa de ON STOP, que nadie ha puesto. CTRL+STOP tampoco para el programa: el BASIC lo anula solo cuando corre desde un cartucho
+C 3050-3060 Fuera el jugador y la pelota
+C 3070 Limpia la parte de abajo
+C 3080 Una musiquilla
+C 3090-3100 "Elige el modo de juego"
+C 3110-3140 [1] Individuales: el MSX contra una persona
+C 3150-3180 [2] Individuales: persona contra persona
+C 3190-3220 [3] Dobles: personas en parejas
+C 3230 Separacion
+C 3240 De entrada, el 2. Y apunta la hora
+C 3250 La flecha
+C 3260 Mas de ocho segundos sin tocar nada: la demostracion
+C 3270 El boton: elegido
+C 3280 Si no se mueve nada, a mirar otra vez
+C 3290 Una espera
+C 3300 Arriba, sin pasar del 1
+C 3310 Abajo, sin pasar del 3
+C 3320 Otra vez la flecha. La hora se queda: los ocho segundos cuentan desde el principio, se mueva o no
+C 3330 Separacion
+C 3340 Una nota, y el modo se lo pasa al codigo maquina
+C 3350 Quita la flecha
+C 3360 Limpia la parte de abajo
+C 3370 La otra musiquilla
+C 3380-3390 "Elige el joystick"
+C 3400 Una persona, dos o cuatro
+C 3410 Una espera
+C 3420 Separacion
+B 3430 ELEGIR LA VELOCIDAD
+C 3430 Limpia la parte de abajo
+C 3440 Una musiquilla
+C 3450-3460 "Elige la velocidad de la pelota"
+C 3470-3480 "(lenta)" y "(rapida)"
+C 3490-3520 La regla, del 1 al 6
+C 3530 De entrada, 11 de 26
+C 3540 La barra que lo ensena
+C 3550 Separacion
+C 3560 Una espera
+C 3570 El boton: elegida
+C 3580 Si no se mueve nada, a mirar otra vez
+C 3590-3600 Izquierda o derecha
+C 3610 Arriba y abajo no hacen nada
+C 3620 Separacion
+C 3630 De 1 no baja
+C 3640-3650 Quita un cuadro de la barra
+C 3660 A mirar otra vez
+C 3670 Separacion
+C 3680 De 26 no sube
+C 3690-3700 Pone un cuadro mas
+C 3710 A mirar otra vez
+C 3720 Separacion
+C 3730 La espera entre vueltas, para el codigo maquina: el byte bajo es 1 y el alto, 26 menos lo elegido. De 1 a 6.401 pasos de un bucle vacio
+C 3740 A jugar
+C 3750 Separacion
+C 3760 La demostracion: modo 0
+C 3770 y a toda velocidad
+B 4000 LAS SUBRUTINAS
+C 4000-4030 Letrero del autor: grupo de subrutinas
+R 4040 pelota_de_la_portada
+C 4040-4080 La pelota grande hace una parabola: la altura es 20 menos T al cuadrado entre 320
+C 4090 Separacion
+R 4100 anda_por_la_portada
+C 4100 Hacia la derecha o hacia la izquierda, de cuatro en cuatro puntos
+C 4110 De donde a donde
+C 4120 Que dibujo: los de la derecha empiezan en el 6
+C 4130 El jugador
+C 4140 Deja una letra o la borra
+C 4150-4160 Hasta el final
+C 4170 Separacion
+R 4180 deja_una_letra
+C 4180-4210 La letra que toca de TM$, detras de el
+C 4220 Separacion
+R 4230 borra_una_letra
+C 4230-4250 Borra la casilla que pisa
+C 4260 Separacion
+R 4270 salta_la_portada
+C 4270 Ya no se miran los botones
+C 4280 y a elegir la partida, sin volver a donde estaba
+C 4290 Separacion
+R 4300 mando_de_uno
+C 4300-4310 Teclas para todos. Aqui no se llega nunca: el modo 0 no pasa por la pregunta
+C 4320 Separacion
+R 4330 pregunta_a_uno
+C 4330 Que mando ha tocado
+C 4340 "Tu juegas con..."
+C 4350 El jugador 1, a la derecha: contra el MSX se juega siempre en ese lado
+C 4360 Separacion
+R 4370 pregunta_a_dos
+C 4370-4380 "Jugador de la izquierda:"
+C 4390-4400 El mando que toque
+C 4410-4420 "Jugador de la derecha:"
+C 4430 Otro distinto: si es el mismo, espera
+C 4440 y lo escribe
+C 4450 Hecho
+C 4460 Separacion
+R 4470 pregunta_a_cuatro
+C 4470 Ningun mando cogido
+C 4480-4510 "Primer jugador de la izquierda:"
+C 4520-4550 "Primer jugador de la derecha:"
+C 4560-4590 "Segundo jugador de la izquierda:"
+C 4600-4610 "Segundo jugador de la derecha:"
+C 4620-4640 Para el ultimo no pregunta: busca el mando que queda libre
+C 4650 y lo escribe
+C 4660 Separacion
+C 4670-4710 Los cuatro mandos, para el codigo maquina
+C 4720 Separacion
+R 4730 que_mando
+C 4730-4740 La Q: las teclas W, D, S y A
+C 4750 El espacio: los cursores
+C 4760 El boton del joystick 1
+C 4770 El del 2
+C 4780 Hasta que alguien toque algo
+C 4790 Separacion
+R 4800 mira_los_botones
+C 4800-4840 TP%, verdadero si se aprieta cualquiera: el espacio o un joystick
+C 4850 Separacion
+R 4860 mira_las_direcciones
+C 4860-4900 DR%, hacia donde empujan los cursores o un joystick
+C 4910 Separacion
+R 4920 musica_1
+C 4920-4940 Do, mi, sol, a tres voces
+C 4950 Separacion
+R 4960 musica_2
+C 4960-4980 La otra, en fa
+B 5000 LA PISTA
+C 5000-5030 Letrero del autor: dibujar la pantalla principal
+C 5040 Pantalla de graficos, verde y con el borde amarillo
+C 5050 Apaga la pantalla mientras dibuja (DISSCR, 41h) y carga los sprites
+C 5060-5080 Los 32 sprites, fuera
+C 5090 La grada, morada
+C 5100 El muro, rojo
+C 5110 El pie del muro
+C 5120-5140 Las filas de asientos
+C 5150-5160 La escalera de la izquierda
+C 5170-5180 La de la derecha
+C 5190 La raya del centro de la grada
+C 5200 Separacion
+C 5210-5240 El marcador de los puntos
+C 5250 Separacion
+C 5260-5280 El del primer set
+C 5290-5310 El del segundo
+C 5320-5340 El del tercero
+C 5350 Separacion
+C 5360 Las cifras y las 42 personas del publico
+C 5370 Separacion
+C 5380-5410 El borde de la pista, en perspectiva
+C 5420 La raya del medio
+C 5430-5460 La red
+C 5470 Separacion
+C 5480 En dobles, otras rayas
+C 5490-5500 Individuales: las lineas de saque
+C 5510 Sigue
+C 5520 Separacion
+C 5530-5560 Dobles: las lineas de saque y los pasillos
+C 5570 Separacion
+C 5580-5620 El cartel del muro
+C 5630-5640 "MSX Challenge cup series"
+C 5650 Los sprites otra vez, y enciende la pantalla (ENASCR, 44h)
+B 6000 EL PARTIDO
+C 6000-6030 Letrero del autor: jugar el partido
+C 6040 A cero los puntos y los sets ganados
+C 6050-6070 y los juegos de los tres sets
+C 6080 El marcador
+C 6090 Quien saca primero, a suertes
+C 6100 El primer set
+C 6110 La demostracion no se anuncia
+C 6120-6130 "Al mejor de tres sets"
+C 6140 Un rato
+C 6150-6160 "¡A jugar!"
+C 6170-6180 Un punto
+C 6190-6200 Quien saca y desde que lado, para el codigo maquina
+C 6210 Aun no ha fallado el primer saque
+C 6220 Separacion
+C 6230 Una espera
+C 6240 Coloca a los jugadores y la pelota
+C 6250 Un pitido
+C 6260 Juega el punto. En la demostracion, con uno basta: a la portada
+C 6270 ¿Saque malo?
+C 6280-6310 "¡FALTA!"
+C 6320 La primera vez se repite el saque
+C 6330 A la segunda, doble falta: el punto es del otro
+C 6340 Separacion
+C 6350 ¿De quien es el punto?
+C 6360 De la izquierda: baja la musica
+C 6370 40, o iguales
+C 6380 Gana el juego
+C 6390 Iguales a cinco es volver a iguales
+C 6400 Dos seguidos desde iguales: gana el juego
+C 6410 El marcador
+C 6420 Se cambia de lado para sacar
+C 6430 En dobles sacan los cuatro por turno, tambien dentro del mismo juego
+C 6440 Otro punto
+C 6450 Separacion
+C 6460 De la derecha: sube la musica
+C 6470-6510 Lo mismo que para la izquierda
+C 6520 Separacion
+C 6530 Si van iguales, los dos a 4: "DU" en el marcador
+C 6540 y a seguir
+C 6550 Separacion
+C 6560-6570 Acaba un juego: espera y musiquilla
+C 6580 Un juego mas para quien lo gana
+C 6590 Los puntos a cero
+C 6600 Saca el siguiente
+C 6610 desde el primer lado
+C 6620 El set es del primero que llega a cuatro juegos, sin dos de diferencia
+C 6630 Separacion
+C 6640 Quien gana el set
+C 6650-6660 Si era el tercero, o si uno gana los dos primeros, se acaba el partido
+C 6670 Separacion
+C 6680-6710 "Un set para..." LEFT o RIGHT
+C 6720 y a por el siguiente
+C 6730 Separacion
+C 6740-6790 "El partido es de..." LEFT o RIGHT
+C 6800-6810 "¿Otra partida?"
+C 6820-6850 Con un boton, otra igual; si pasan ocho segundos, a la portada
+C 6860 Separacion
+R 6870 espera_y_borra
+C 6870-6890 Un rato con el letrero, y lo quita
+C 6900 Separacion
+R 6920 marcador
+C 6910-6990 Los puntos y los juegos, para el codigo maquina, que los escribe
+C 7000-7010 "Este es el final del programa"
+C 7020 "Gracias en especial a M. Mazda"
+V A letra de DEFSNG A-Z, no es una variable
+V Z letra de DEFSNG A-Z, no es una variable
+V AS parte de OPEN ... AS, no es una variable
+V B la B de LINE: un recuadro
+V BF la BF de LINE: un recuadro relleno
+V C% color del rotulo
+V DF% la velocidad elegida, de 1 a 26
+V DM solo para tirar el valor de RND
+V DM% solo para tirar lo que devuelven las USR
+V DR% hacia donde empujan, de 0 a 8
+V FA% falso
+V FL% si ya se ha fallado el primer saque
+V GF$ lista que no se usa
+V I% contador
+V IT la hora a la que empieza una espera
+V KC% que mandos estan ya cogidos
+V KN$ como se llama cada mando
+V KY$ la tecla apretada
+V MD% sentido en que anda el jugador de la portada
+V ML% sets ganados por la izquierda
+V MR% sets ganados por la derecha
+V P0% mando del jugador 0
+V P1% mando del jugador 1
+V P2% mando del jugador 2
+V P3% mando del jugador 3
+V PM% el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+V PN% el mando que se acaba de tocar
+V RF% los dibujos de andar
+V RS% como acaba el punto: 0 izquierda, 1 derecha, 2 saque malo
+V SC$ lista que no se usa
+V SC% desde que lado se saca
+V SL% puntos de la izquierda; con parentesis, juegos en cada set
+V SP% quien saca; antes, que dibujo de sprite
+V SR% puntos de la derecha; con parentesis, juegos en cada set
+V ST% el set; antes, el paso al andar
+V T% el tiempo, en la parabola
+V TI% de que momento sale la pelota
+V TL% en que momento llega
+V TM$ el letrero de ASCII
+V TP% si se aprieta algun boton
+V TR% verdadero
+V W% para esperar
+V WP$ quien gana: LEFT o RIGHT
+V X% columna
+V X0% columna del cuadro de la barra
+V X1% borde izquierdo de lo que se borra
+V X2% borde derecho de lo que se borra
+V XF% donde se para cada rotulo
+V XI% de donde sale el jugador
+V XL% hasta donde anda
+V Y% linea
+V Y0% linea del cuadro de la barra

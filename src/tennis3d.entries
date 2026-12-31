@@ -1,0 +1,12 @@
+0xB000   # USR0
+0xB003   # USR1
+0xB006   # USR2
+0xB009   # USR3
+0xB00C   # USR4
+0xB00F   # USR5
+0xB398   # vuelta de USR0: el PUSH de B395
+0xB4D8   # tabla B4D0
+0xB51B   # tabla B4D0
+0xB52F   # tabla B4D0
+0xB545   # tabla B4D0
+0xBC36   # vuelta de la lectura del mando del que saca: el PUSH de BC34

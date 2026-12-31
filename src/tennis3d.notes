@@ -1,0 +1,859 @@
+# Notas de 3D Tennis. L nombre, C comentario, B cabecera, D datos, F anchura
+D 0x8000 0x8010 cabecera "AB", sin INIT ni nada mas que la direccion del programa en BASIC, 0x8012
+D 0x8010 0x8012 fin_del_codigo 0xBE86: donde acaba el codigo maquina y empieza la marca del ensamblador. No lo lee nadie
+D 0x8012 0x8013 cero_del_basic El cero que el BASIC exige delante del programa
+D 0x8013 0xA463 programa El programa en BASIC: ver src/tennis3d.bas
+D 0xA463 0xA67F resto_variables Restos: las variables del BASIC del autor cuando grabo la memoria. No las lee nadie
+D 0xA67F 0xAC00 resto_marine_battle Restos: codigo maquina de Marine Battle, otro cartucho de ASCII de 1983, en la misma direccion que alli. No lo ejecuta nadie
+D 0xAC00 0xB000 resto_marine_battle_2 Mas restos, en buena parte tambien de Marine Battle. Nada del programa lee de aqui
+D 0xB012 0xB06A letras_marcador Las once letras del marcador: 0, 1, 2, 3, 4, 5, 6, A, D, U y el hueco
+D 0xB06A 0xB072 coronilla La coronilla del espectador
+D 0xB072 0xB07A cara_de_frente El espectador, mirando al centro
+D 0xB07A 0xB082 cara_a_la_izquierda El espectador, mirando a la izquierda
+D 0xB082 0xB08A cara_a_la_derecha El espectador, mirando a la derecha
+D 0xB08A 0xB0E2 color_marcador Los colores de las once letras
+D 0xB0E2 0xB0F2 color_publico Los colores de la coronilla y de la cara
+D 0xB0F2 0xB102 color_sobrante Colores que no se cargan: serian los de otros dos caracteres
+D 0xB102 0xB342 sprites 18 dibujos de 16x16: la pelota, cinco del jugador de la izquierda, cinco del de la derecha, cuatro con el rotulo "3D TENNIS", la pelota grande de la portada, la sombra y la flecha
+D 0xB342 0xB35A fichas_al_sacar Seis fichas de sprite: linea, columna, dibujo y color. 0D1h: fuera de la pantalla
+D 0xB35A 0xB384 asientos Las 42 casillas donde se sienta el publico, desde 1800h
+D 0xB4A1 0xB4AD puntos_en_letras Las dos letras de cada tanteo: 00, 15, 30, 40, DU (iguales) y AD (ventaja)
+D 0xB4D0 0xB4D8 tabla_mandos Las rutinas de los cuatro mandos
+D 0xB645 0xB654 ruido_bote El ruido del bote: registro y valor, hasta 0FFh
+D 0xB654 0xB663 ruido_raqueta El del raquetazo
+D 0xB663 0xB674 ruido_red El de la red
+D 0xB6F2 0xB712 dibujos_jugadores De cada jugador, ocho bytes: el color y los dibujos de andar (cuatro), preparandose (solo sale en la portada) y del raquetazo
+D 0xB956 0xB96A alturas_del_bote La altura de la pelota en cada uno de los veinte trozos de un bote
+D 0xBCB5 0xBCC9 alturas_de_la_mano El sube y baja de la pelota antes de sacar
+D 0xBCC9 0xBCD1 tabla_del_que_saca Quien lee el mando del que saca
+D 0xBE86 0xBE94 resto_ensamblador "ASC99-MSX" y cinco bytes: una marca que no lee nadie
+D 0xBE94 0xC000 relleno Relleno: la memoria tal como estaba al encender
+B 0xB000 ===== LAS SEIS PUERTAS: las llama el BASIC con USR0 a USR5 =====
+L 0xB000 usr0 "Call subroutine": llama a la rutina de la BIOS cuya direccion trae el parametro
+L 0xB003 usr1 "Setup sprite": carga los dibujos de los sprites
+L 0xB006 usr2 "Setup PCG pattern": carga las cifras y el publico
+L 0xB009 usr3 "Setup player, ball": coloca a los jugadores y la pelota para sacar
+L 0xB00C usr4 "Write score board": pone el marcador
+L 0xB00F usr5 "Main loop": juega un punto entero y devuelve quien lo gana
+B 0xB384 ===== LLAMAR A LA BIOS DESDE EL BASIC =====
+L 0xB384 llama_a_la_bios USR0(n) llama a la direccion n. El programa solo la usa con 41h y 44h: apagar y encender la pantalla
+C 0xB384 la pila del BASIC, guardada
+C 0xB388 pila propia, para no tocar la del BASIC
+C 0xB38C HL apunta a DAC, donde el BASIC deja el parametro
+C 0xB38E el entero esta dos bytes mas alla
+C 0xB38F DE, la direccion pedida
+C 0xB392 donde volver
+C 0xB395 la direccion de vuelta, a la pila a mano: el Z80 no tiene CALL (HL)
+C 0xB397 y se salta
+L 0xB398 vuelve_de_la_bios Aqui cae el RET de la BIOS
+C 0xB39A la pila del BASIC, otra vez en su sitio
+B 0xB39F ===== PREPARAR LOS DIBUJOS =====
+L 0xB39F carga_sprites USR1: los 18 dibujos de 16x16 de B102 a la tabla de sprites
+C 0xB39F la pila del BASIC, guardada
+C 0xB3AB los dibujos
+C 0xB3AE donde estan los patrones de sprite en la VRAM
+C 0xB3B1 18 dibujos de 32 bytes
+C 0xB3B9 la pila del BASIC, guardada
+L 0xB3BE carga_cifras_y_publico USR2: el marcador y los espectadores se hacen redefiniendo caracteres del primer tercio de la pantalla
+C 0xB3BE la pila del BASIC, guardada
+C 0xB3C7 las once letras del marcador
+C 0xB3CA los caracteres 0 a 10
+C 0xB3CD once de ocho bytes
+C 0xB3D3 el espectador: la coronilla y la cara
+C 0xB3D6 los caracteres 40h y 41h
+C 0xB3D9 dos de ocho bytes
+C 0xB3DF el color de las cifras: blanco sobre negro
+C 0xB3E2 los colores de los caracteres 0 a 10
+C 0xB3E5 ochenta y ocho bytes
+C 0xB3EB los colores del espectador
+C 0xB3EE los de los caracteres 40h y 41h
+C 0xB3F1 dieciseis bytes
+C 0xB3F7 arriba a la izquierda, diez casillas
+C 0xB3FA con el caracter 10, que es un hueco: SCREEN 2 las traia puestas con los caracteres 0 a 9, que ahora son cifras
+C 0xB3FD el hueco
+C 0xB402 y dos mas dos filas abajo
+C 0xB405 las que tenian el 40h y el 41h
+C 0xB408 el hueco
+C 0xB40D donde se sienta cada espectador
+C 0xB411 son 42
+L 0xB413 sienta_a_uno
+C 0xB413 la casilla de su cara
+C 0xB418 la primera fila de la pantalla
+C 0xB41C 41h, la cara
+C 0xB421 una fila son 32 casillas
+C 0xB425 la de encima
+C 0xB427 40h, la coronilla
+C 0xB42C el siguiente espectador
+C 0xB42E hasta los 42
+C 0xB432 la pila del BASIC, guardada
+L 0xB437 publico_mira_a_la_izquierda Los 42 vuelven la cabeza a la izquierda: basta con cambiar el dibujo del caracter 41h
+C 0xB437 la cara mirando a la izquierda
+L 0xB43A cambia_la_cara
+C 0xB43A el dibujo del caracter 41h
+C 0xB43D ocho bytes, y cambian las 42 caras a la vez
+L 0xB444 publico_mira_al_centro La pelota esta cerca de la red
+C 0xB444 la cara de frente
+L 0xB449 publico_mira_a_la_derecha Los 42 vuelven la cabeza a la derecha
+C 0xB449 la cara mirando a la derecha
+B 0xB44E ===== EL MARCADOR =====
+L 0xB44E pon_marcador USR4: los juegos de los tres sets y los puntos
+C 0xB44E la pila del BASIC, guardada
+C 0xB457 la casilla de la izquierda del primer set
+C 0xB45A los juegos de cada uno en los tres sets
+C 0xB45D tres sets
+L 0xB45F pon_un_set
+C 0xB45F los juegos del de la izquierda; la cifra es ya el numero del caracter
+C 0xB463 los del de la derecha
+C 0xB464 dos casillas a la derecha
+C 0xB466 sus juegos
+C 0xB46A el set siguiente
+C 0xB46C dos filas mas abajo, menos las dos casillas de antes
+C 0xB471 los tres
+C 0xB473 los puntos del de la izquierda
+C 0xB476 su sitio en el marcador
+C 0xB47C los del de la derecha
+C 0xB480 a dos casillas
+C 0xB486 la pila del BASIC, guardada
+L 0xB48B pon_puntos A, cuantos puntos lleva: 0, 1, 2, 3, igualados o ventaja. Los pone con dos letras
+C 0xB48C los puntos, de dos en dos bytes
+C 0xB490 las parejas: 00, 15, 30, 40, DU (iguales) y AD (ventaja)
+C 0xB494 la primera letra
+C 0xB496 la segunda
+C 0xB499 la primera, a la pantalla
+C 0xB49C la casilla de al lado
+C 0xB49E y la segunda
+B 0xB4AD ===== LOS MANDOS =====
+L 0xB4AD lee_mando_0 Devuelve en A: 0 nada, 1 arriba, 2 derecha, 3 abajo, 4 izquierda, 5 el boton
+C 0xB4AD con que mando juega el 0
+L 0xB4B3 lee_mando_1 El del jugador 1
+C 0xB4B3 con que mando juega el 1
+L 0xB4B9 lee_mando_2 El del jugador 2
+C 0xB4B9 con que mando juega el 2
+L 0xB4BF lee_mando_3 El del jugador 3
+C 0xB4BF con que mando juega el 3
+L 0xB4C2 lee_el_que_toque
+C 0xB4C3 cada direccion son dos bytes
+C 0xB4C7 las cuatro maneras de jugar: teclas, cursores y los dos joysticks
+C 0xB4CC la direccion de su rutina
+C 0xB4CF y se va a ella
+L 0xB4D8 mando_wdsa Las teclas W, D, S y A, y la Q de boton
+C 0xB4D8 la fila de la W
+C 0xB4DD la W
+C 0xB4E2 la fila de la D
+C 0xB4E7 la D
+C 0xB4EC la fila de la S
+C 0xB4F1 la S
+C 0xB4F6 la fila de la A
+C 0xB4FB la A
+C 0xB500 la fila de la Q
+C 0xB505 la Q: se mira la ultima, asi que andando no se puede dar el raquetazo
+C 0xB50A ninguna
+L 0xB50C es_arriba
+C 0xB50C arriba, hacia el fondo
+L 0xB50F es_derecha
+C 0xB50F derecha
+L 0xB512 es_abajo
+C 0xB512 abajo, hacia el que mira
+L 0xB515 es_izquierda
+C 0xB515 izquierda
+L 0xB518 es_boton
+C 0xB518 el raquetazo
+L 0xB51B mando_cursores Los cursores y el espacio. Aqui el boton manda sobre la direccion
+C 0xB51B el espacio
+C 0xB522 el raquetazo
+L 0xB525 cursores_direccion
+C 0xB525 los cursores
+C 0xB52B de las ocho direcciones a cuatro
+C 0xB52C (d + 1) / 2: las diagonales cuentan como la recta siguiente
+L 0xB52F mando_joystick_1 El joystick del primer puerto
+C 0xB52F su boton
+C 0xB537 el raquetazo
+L 0xB53A joystick_1_direccion
+C 0xB53A su palanca
+C 0xB541 de ocho a cuatro
+C 0xB542 (d + 1) / 2
+L 0xB545 mando_joystick_2 El joystick del segundo puerto
+C 0xB545 su boton
+C 0xB54D el raquetazo
+L 0xB550 joystick_2_direccion
+C 0xB550 su palanca
+C 0xB557 de ocho a cuatro
+C 0xB558 (d + 1) / 2
+B 0xB55B ===== DEL CAMPO A LA PANTALLA: la perspectiva =====
+L 0xB55B proyecta De largo (EF52), ancho (EF54) y altura (EF56) a columna y linea. Columna = 128 + largo x (185 - ancho) / 120; linea = 135 - ancho x 95 / 120 - altura
+C 0xB55B 185: cuanto mas al fondo, mas estrecho
+C 0xB55E lo que se va a dibujar: a lo ancho
+C 0xB561 185 menos lo que esta hacia el fondo
+C 0xB564 lo que se va a dibujar: a lo largo
+C 0xB567 por lo que esta a lo largo
+C 0xB56A entre 120
+C 0xB570 128, el centro de la pantalla
+C 0xB574 su columna en la pantalla
+C 0xB577 95 lineas ocupa medio campo
+C 0xB57A lo que se va a dibujar: a lo ancho
+C 0xB57D por lo que esta hacia el fondo
+C 0xB580 entre 120
+C 0xB586 135, la linea del centro
+C 0xB58A le resta la profundidad
+C 0xB58D lo que se va a dibujar: la altura
+C 0xB590 y la altura
+C 0xB593 su linea en la pantalla
+L 0xB598 multiplica HL = DE x HL, a sumas y desplazamientos
+C 0xB599 dieciseis bits
+C 0xB59B aqui se va sumando
+L 0xB59E otro_bit
+C 0xB59F sale el bit mas bajo de uno de los dos
+C 0xB5A3 era un cero: no se suma
+C 0xB5A6 se suma el otro
+L 0xB5A8 dobla
+C 0xB5A8 el otro, al doble
+C 0xB5AA hasta los dieciseis
+C 0xB5AC lo que quedaba en la pila sobra
+L 0xB5AE divide DE = DE / HL, con signo
+C 0xB5AE B cuenta los signos menos
+C 0xB5B4 ¿es cero?
+C 0xB5B7 entre cero no divide
+L 0xB5B8 mira_signo_divisor
+C 0xB5BB uno negativo
+C 0xB5BD le quita el signo
+L 0xB5C1 mira_signo_dividendo
+C 0xB5C6 el otro negativo: con dos se compensan
+C 0xB5C7 le quita el signo
+L 0xB5CA divide_sin_signo
+C 0xB5CF ¿signos distintos?
+C 0xB5D0 iguales: ya esta
+L 0xB5D1 cambia_signo_de DE = -DE
+C 0xB5D2 se le da la vuelta
+C 0xB5D6 y uno mas
+L 0xB5D9 division_larga La de papel y lapiz, en binario
+C 0xB5D9 C, cuantas cifras tendra el cociente
+L 0xB5DB alinea
+C 0xB5DC el divisor, a la izquierda hasta que se sale
+C 0xB5DF y un paso atras
+C 0xB5E3 el cociente empieza en cero
+L 0xB5E7 prueba_una_cifra
+C 0xB5E7 resta el divisor
+C 0xB5EB cabia: un uno
+C 0xB5EE no cabia: se devuelve
+L 0xB5F1 apunta_la_cifra
+C 0xB5F2 la cifra entra en el cociente
+C 0xB5FA el divisor, a la mitad
+L 0xB5FF cociente
+C 0xB600 el cociente, a DE
+L 0xB602 hl_a_la_mitad HL = HL / 2; en el acarreo, el bit que sale
+L 0xB603 rota_hl
+L 0xB608 resta_de_hl DE = DE - HL
+C 0xB608 la parte baja
+C 0xB60B la alta, con lo que se llevaba
+L 0xB60F cambia_signo_hl HL = -HL
+C 0xB610 se le da la vuelta
+C 0xB614 y uno mas
+L 0xB617 mira_tope_60 60 - HL: sale negativo si se pasa del borde
+C 0xB618 60, el borde del campo
+C 0xB61C lo que falta para llegar
+L 0xB620 mira_tope_menos_60 -61 - HL: sale positivo si se pasa del otro borde
+C 0xB621 -61
+C 0xB625 lo que falta para llegar
+B 0xB629 ===== EL SONIDO =====
+L 0xB629 suena HL, parejas de registro del PSG y valor, hasta un 0FFh
+C 0xB62A ¿se acabo?
+C 0xB62D el valor
+C 0xB630 el registro 7 se toca con cuidado
+C 0xB638 la pareja siguiente
+L 0xB63B mezclador Los dos bits de arriba del registro 7 son los puertos del joystick
+C 0xB63E se quedan como estaban
+C 0xB640 y el resto, lo pedido
+C 0xB642 el registro 7
+B 0xB674 ===== PONER LOS SPRITES =====
+L 0xB674 pon_sprite A, que sprite. La ficha esta en EF5C
+C 0xB675 la ficha del sprite: linea
+C 0xB678 la mitad de un sprite de 16: el punto es su centro
+C 0xB67A la ficha del sprite: linea
+C 0xB67D la ficha del sprite: columna
+C 0xB680 y lo mismo de lado
+C 0xB682 la ficha del sprite: columna
+C 0xB685 cuatro bytes por sprite
+C 0xB688 la tabla de atributos
+C 0xB68F la ficha
+C 0xB693 cuatro bytes
+L 0xB699 dibuja_jugador A, que jugador. Copia donde esta, lo proyecta y elige su dibujo
+C 0xB699 de que jugador se trata
+C 0xB69C ocho bytes por jugador
+C 0xB6A2 las fichas de los jugadores
+C 0xB6A6 lo que se va a dibujar
+C 0xB6A9 largo y ancho
+C 0xB6AF los pies, en el suelo
+C 0xB6B3 su sitio en la pantalla
+C 0xB6B6 los de la derecha se dibujan tal cual
+C 0xB6B8 de que jugador se trata
+C 0xB6BB ¿es de los de la derecha?
+C 0xB6C0 a los de la izquierda, 32 puntos de mas: su color lleva el bit que corre el sprite 32 a la izquierda, para que pueda asomar por el borde
+L 0xB6C2 jugador_columna
+C 0xB6C2 su columna en la pantalla
+C 0xB6C6 la ficha del sprite: columna
+C 0xB6C9 su linea en la pantalla
+C 0xB6CC la ficha del sprite: linea
+C 0xB6CF ocho bytes por jugador tambien en la tabla de dibujos
+C 0xB6D8 su color y sus dibujos
+C 0xB6DC el color
+C 0xB6DD la ficha del sprite: color
+C 0xB6E1 donde esta que dibujo le toca
+C 0xB6E7 el dibujo
+C 0xB6E8 la ficha del sprite: dibujo
+C 0xB6EB de que jugador se trata
+C 0xB6EE el sprite 0 es la pelota; los jugadores, del 1 al 4
+L 0xB712 dibuja_pelota
+C 0xB712 la pelota, con su altura
+C 0xB715 lo que se va a dibujar: a lo largo
+C 0xB718 largo, ancho y altura
+C 0xB720 su columna en la pantalla
+C 0xB723 la ficha del sprite: columna
+C 0xB726 su linea en la pantalla
+C 0xB729 la ficha del sprite: linea
+C 0xB72C el dibujo 0
+C 0xB72D la ficha del sprite: dibujo
+C 0xB730 blanca
+C 0xB732 la ficha del sprite: color
+C 0xB735 el sprite 0, delante de todos
+L 0xB739 dibuja_sombra La sombra es la pelota otra vez, con la altura a cero
+C 0xB739 la pelota, a lo largo
+C 0xB73C lo que se va a dibujar: a lo largo
+C 0xB73F largo, ancho y altura
+C 0xB747 su columna en la pantalla
+C 0xB74A la ficha del sprite: columna
+C 0xB74D su linea en la pantalla
+C 0xB750 la ficha del sprite: linea
+C 0xB753 el dibujo 16
+C 0xB755 la ficha del sprite: dibujo
+C 0xB758 negra
+C 0xB75A la ficha del sprite: color
+C 0xB75D el sprite 5, detras de todos
+B 0xB762 ===== MOVER A LOS JUGADORES =====
+L 0xB762 mueve_jugador IX, su ficha; A, lo que manda. Quien esta dando un raquetazo no anda
+C 0xB763 ¿raquetazo en marcha?
+C 0xB76A uno menos para acabarlo
+C 0xB770 el dibujo del raquetazo
+L 0xB775 acaba_el_raquetazo
+L 0xB779 quieto Sin tocar nada: se suelta el boton
+L 0xB77F que_manda
+C 0xB780 nada
+C 0xB784 arriba
+C 0xB788 derecha
+C 0xB78C abajo
+C 0xB790 izquierda
+C 0xB794 el boton: ¿estaba ya apretado?
+C 0xB798 si: dejarlo apretado no vale
+C 0xB79B queda apretado
+C 0xB79F empieza el raquetazo
+C 0xB7A3 dura diez vueltas
+C 0xB7A7 el dibujo del raquetazo
+L 0xB7AC a_la_izquierda
+C 0xB7B2 un paso, sin cruzar la red ni salirse
+L 0xB7BD a_la_derecha
+C 0xB7C3 un paso, sin cruzar la red ni salirse
+L 0xB7CE al_fondo
+C 0xB7D4 un paso hacia el fondo
+L 0xB7DF hacia_aqui
+C 0xB7E5 un paso hacia delante
+L 0xB7EE mueve_los_pies
+C 0xB7F1 el dibujo siguiente
+C 0xB7F2 son cuatro andando
+L 0xB7F4 guarda_el_dibujo
+L 0xB7F8 mueve_al_msx El jugador que lleva el MSX: se pone siempre a la misma profundidad que la pelota. No falla nunca de sitio
+C 0xB7F8 la pelota, a lo largo
+C 0xB802 a que distancia esta la pelota
+C 0xB808 ¿a menos de cuatro pasos?
+C 0xB80E raquetazo, y sin el descanso de diez vueltas de los demas
+L 0xB813 msx_se_coloca
+C 0xB813 la pelota, a lo ancho
+C 0xB81D ¿a que lado queda la pelota?
+C 0xB826 un paso hacia aqui
+L 0xB832 msx_al_fondo
+C 0xB832 un paso hacia el fondo
+L 0xB83E msx_quieto
+C 0xB83E ya esta en su sitio
+L 0xB842 paso_a_la_izquierda HL menos uno
+C 0xB843 5: el sitio pegado a la red para los de la derecha
+C 0xB84A de ahi no pasa
+L 0xB84B paso_menos
+C 0xB84C ¿se sale por ese borde?
+C 0xB850 -60: se queda en el borde
+L 0xB854 paso_a_la_derecha HL mas uno
+C 0xB855 -5: el sitio pegado a la red para los de la izquierda
+C 0xB85C de ahi no pasa
+L 0xB85D paso_mas
+C 0xB85E ¿se sale por ese borde?
+C 0xB862 60: se queda en el borde
+B 0xB866 ===== LA PELOTA =====
+L 0xB866 mueve_pelota Un paso de la pelota: la red, el avance, el bote y la sombra
+C 0xB866 la pelota, a lo largo
+C 0xB869 ¿esta justo en la red?
+C 0xB86E la pelota, su altura
+C 0xB871 la red llega hasta la altura 4
+C 0xB874 pasa por encima
+C 0xB877 0FFh si la pelota ha dado en la red
+C 0xB87A ha dado en la red
+C 0xB87B hacia donde va la pelota a lo largo: 1 o -1
+C 0xB87E rebota y vuelve
+C 0xB881 hacia donde va la pelota a lo largo: 1 o -1
+C 0xB884 el ruido de la red
+L 0xB88A avanza_a_lo_largo
+C 0xB88A lo que falta para el siguiente paso a lo largo
+C 0xB88D ¿toca dar un paso?
+C 0xB891 cada cuantas vueltas avanza a lo largo
+C 0xB894 otra vez la cuenta entera
+C 0xB895 la pelota, a lo largo
+C 0xB898 hacia donde va la pelota a lo largo: 1 o -1
+C 0xB89C un paso
+C 0xB89D la pelota, a lo largo
+C 0xB8A0 ¿se ha salido por la derecha?
+C 0xB8A6 ¿y por la izquierda?
+L 0xB8AC avanza_a_lo_ancho
+C 0xB8AC lo que falta para el siguiente paso a lo ancho
+C 0xB8AF ¿toca dar un paso?
+C 0xB8B3 cada cuantas vueltas avanza a lo ancho
+C 0xB8B6 otra vez la cuenta entera
+C 0xB8B7 la pelota, a lo ancho
+C 0xB8BA hacia donde va la pelota a lo ancho: 1 o -1
+C 0xB8BE un paso
+C 0xB8BF la pelota, a lo ancho
+C 0xB8C2 ¿se ha salido por el fondo?
+C 0xB8C8 ¿y por delante?
+L 0xB8CE altura_de_la_pelota
+C 0xB8CE para la sombra, altura cero
+C 0xB8D1 la pelota, su altura
+C 0xB8D7 por donde va en la tabla de alturas
+C 0xB8DA la altura que toca, de la tabla
+C 0xB8DD la pelota, su altura
+C 0xB8E3 vueltas que pasa en cada altura de la tabla
+C 0xB8E6 cero vueltas por altura: la pelota ya no bota, rueda
+C 0xB8E8 vueltas que lleva en esta altura
+C 0xB8EB una vuelta mas en esta altura
+C 0xB8EC vueltas que pasa en cada altura de la tabla
+C 0xB8EF ¿cambia de altura?
+C 0xB8F3 lo que falta para que toque el suelo
+C 0xB8F6 ¿toca el suelo?
+L 0xB8FB se_ha_ido_fuera
+C 0xB8FB 0FFh si la pelota se ha ido fuera
+L 0xB900 siguiente_altura
+C 0xB900 por donde va en la tabla de alturas
+C 0xB903 la siguiente de la tabla
+C 0xB904 por donde va en la tabla de alturas
+C 0xB908 vueltas que lleva en esta altura
+L 0xB90C bota Cuenta el bote en el campo en que ha caido
+C 0xB90C la pelota, a lo largo
+C 0xB90F ¿en cual?
+C 0xB911 el de la derecha
+C 0xB917 un bote mas
+C 0xB918 el ruido del bote
+L 0xB91E prepara_el_bote Cada bote dura menos que el anterior: 20 vueltas menos o, si ya eran 20 o menos, la mitad
+C 0xB91E cuanto dura el bote, en vueltas
+C 0xB921 ¿mas de 20?
+C 0xB926 la mitad
+L 0xB92A veinte_menos
+C 0xB92A 20 vueltas menos
+L 0xB92C guarda_el_bote
+C 0xB92C cuanto dura el bote, en vueltas
+C 0xB92F ¿se ha parado?
+C 0xB932 lo que falta para que toque el suelo
+C 0xB938 la tabla tiene 20 alturas
+C 0xB93B vueltas en cada una
+C 0xB93F vueltas que pasa en cada altura de la tabla
+C 0xB943 vueltas que lleva en esta altura
+C 0xB946 la tabla de alturas, desde el principio
+C 0xB949 por donde va en la tabla de alturas
+L 0xB94D pelota_parada No llega nunca: por debajo de 20 las vueltas por altura salen cero y la pelota rueda hasta salirse
+C 0xB94D 0FFh si la pelota se ha parado
+L 0xB952 campo_de_la_izquierda
+C 0xB952 botes en el campo de la izquierda
+B 0xB96A ===== DARLE A LA PELOTA =====
+L 0xB96A mira_los_raquetazos Prueba con los cuatro jugadores hasta que uno le da
+C 0xB96B 0FFh si alguien acaba de darle a la pelota
+C 0xB96E el 0
+C 0xB975 0FFh si alguien acaba de darle a la pelota
+C 0xB978 0FFh: le ha dado
+C 0xB97C el 1
+C 0xB983 0FFh si alguien acaba de darle a la pelota
+C 0xB987 le ha dado
+C 0xB98A el 2
+C 0xB991 0FFh si alguien acaba de darle a la pelota
+C 0xB995 le ha dado
+C 0xB998 el 3
+L 0xB9A0 prueba_a_darle A, que jugador; IX, su ficha. Tiene que estar a menos de cuatro pasos a lo largo y a lo ancho, con la pelota entre las alturas 5 y 10 y el raquetazo en marcha
+C 0xB9A0 de que jugador se trata
+C 0xB9A3 la pelota, a lo largo
+C 0xB9AE la distancia a lo largo
+C 0xB9B4 ¿menos de cuatro?
+C 0xB9B7 no llega
+C 0xB9B8 la pelota, a lo ancho
+C 0xB9C3 la distancia a lo ancho
+C 0xB9C9 ¿menos de cuatro?
+C 0xB9CC no llega
+C 0xB9CD la pelota, su altura
+C 0xB9D0 por debajo de 5
+C 0xB9D6 va demasiado baja
+C 0xB9D7 y por encima de 10
+C 0xB9DA va demasiado alta
+C 0xB9DE 5 es el dibujo del raquetazo
+C 0xB9E0 no la esta dando
+C 0xB9E1 el ruido del raquetazo
+C 0xB9E7 distinto de cero mientras dura el saque
+C 0xB9EB ya no es la devolucion del saque
+C 0xB9EE quien le ha dado el ultimo
+C 0xB9F1 ¿quien la ha mandado?
+C 0xB9F6 botes en el campo de la izquierda
+C 0xB9F9 ¿ha botado en el campo de la izquierda?
+C 0xB9FA no: devolver un saque sin que bote es perder el punto
+L 0xBA00 saque_al_otro_lado
+C 0xBA00 botes en el campo de la derecha
+C 0xBA03 ¿ha botado en el campo de la derecha?
+C 0xBA04 no: lo mismo
+L 0xBA07 acaba_el_saque
+C 0xBA07 distinto de cero mientras dura el saque
+C 0xBA0A lo suyo seria INC (HL): suma en A, que se pisa enseguida, y no hace nada
+L 0xBA0B devuelve_la_pelota A partir de aqui decide el azar: el registro R
+C 0xBA0B hacia donde va la pelota a lo largo: 1 o -1
+C 0xBA0E la pelota se da la vuelta
+C 0xBA11 hacia donde va la pelota a lo largo: 1 o -1
+C 0xBA14 el registro R, que cambia con cada instruccion
+C 0xBA16 una de cada ocho veces sale todo a cero
+C 0xBA1B 40: un golpe corto
+L 0xBA20 golpe_largo
+C 0xBA20 80: el normal
+L 0xBA22 elige_el_efecto
+C 0xBA22 cuanto dura el bote, en vueltas
+C 0xBA28 otra vez R
+C 0xBA2B de 0 a 7: cada cuantas vueltas se mueve a lo ancho. Un 0 vale 256: va casi recta
+C 0xBA2D cada cuantas vueltas avanza a lo ancho
+C 0xBA31 hacia donde va la pelota a lo ancho: 1 o -1
+C 0xBA34 y otro bit decide si se va hacia el otro lado
+C 0xBA39 el jugador no elige la direccion: la pone R
+C 0xBA3C 0FFh si alguien acaba de darle a la pelota
+C 0xBA3F ya le ha dado alguien
+C 0xBA40 de que jugador se trata
+C 0xBA43 quien le ha dado el ultimo
+C 0xBA46 los botes, a cero
+C 0xBA47 botes en el campo de la derecha
+C 0xBA4A botes en el campo de la izquierda
+C 0xBA4D distinto de cero mientras dura el saque
+L 0xBA51 saque_sin_botar
+C 0xBA53 0FFh si se ha devuelto un saque sin dejarlo botar
+B 0xBA57 ===== COLOCARLOS PARA SACAR =====
+L 0xBA57 coloca_para_sacar USR3
+C 0xBA57 la pila del BASIC, guardada
+C 0xBA60 seis fichas de sprite: la pelota, los cuatro jugadores y la sombra
+C 0xBA63 la tabla de atributos
+C 0xBA66 24 bytes
+C 0xBA6C el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+C 0xBA6F ¿dobles?
+C 0xBA74 -60: el fondo de la izquierda
+C 0xBA77 el jugador 0: donde esta a lo largo
+C 0xBA7A 40: hacia el fondo
+C 0xBA7D el jugador 0: donde esta a lo ancho
+C 0xBA81 el jugador 0: que dibujo
+C 0xBA84 lo dibuja
+C 0xBA87 60: el fondo de la derecha
+C 0xBA8A el jugador 1: donde esta a lo largo
+C 0xBA8D -40: hacia aqui
+C 0xBA90 el jugador 1: donde esta a lo ancho
+C 0xBA94 el jugador 1: que dibujo
+C 0xBA98 lo dibuja
+C 0xBA9B el companero de la izquierda
+C 0xBA9E el jugador 2: donde esta a lo largo
+C 0xBAA1 en el otro lado
+C 0xBAA4 el jugador 2: donde esta a lo ancho
+C 0xBAA8 el jugador 2: que dibujo
+C 0xBAAB el jugador 2
+C 0xBAB0 el companero de la derecha
+C 0xBAB3 el jugador 3: donde esta a lo largo
+C 0xBAB6 en el otro lado
+C 0xBAB9 el jugador 3: donde esta a lo ancho
+C 0xBABD el jugador 3: que dibujo
+C 0xBAC0 el jugador 3
+C 0xBAC5 la pelota, dos pasos por delante del que saca
+C 0xBAC8 quien saca
+C 0xBACB ¿saca la izquierda?
+C 0xBACE a su campo
+C 0xBAD1 la pelota, a lo largo
+C 0xBAD4 y a su lado
+C 0xBAD7 quien saca
+C 0xBADA el segundo que saca de cada pareja
+C 0xBADC o el primero
+C 0xBADD al otro lado
+C 0xBAE0 la pelota, a lo ancho
+C 0xBAE3 hacia la derecha
+C 0xBAE6 quien saca
+C 0xBAE9 ¿saca la derecha?
+C 0xBAEC hacia la izquierda
+C 0xBAEF hacia donde va la pelota a lo largo: 1 o -1
+C 0xBAF2 cruzada: el saque va siempre en diagonal
+C 0xBAF5 quien saca
+C 0xBAFB hacia el otro lado
+C 0xBAFE hacia donde va la pelota a lo ancho: 1 o -1
+L 0xBB04 coloca_a_dos
+C 0xBB04 -60: el fondo de la izquierda
+C 0xBB07 el jugador 0: donde esta a lo largo
+C 0xBB0A desde que lado del fondo se saca: 0 o 1
+C 0xBB0D ¿desde que lado se saca?
+C 0xBB10 -40
+C 0xBB13 o 40
+C 0xBB16 el jugador 0: donde esta a lo ancho
+C 0xBB1A el jugador 0: que dibujo
+C 0xBB1D lo dibuja
+C 0xBB20 60: el fondo de la derecha
+C 0xBB23 el jugador 1: donde esta a lo largo
+C 0xBB27 40: los dos se ponen en diagonal
+C 0xBB2A o -40
+C 0xBB2D el jugador 1: donde esta a lo ancho
+C 0xBB31 el jugador 1: que dibujo
+C 0xBB35 lo dibuja
+C 0xBB38 la pelota, dos pasos por delante del que saca
+C 0xBB3B quien saca
+C 0xBB40 a su campo
+C 0xBB43 la pelota, a lo largo
+C 0xBB46 y a su lado
+C 0xBB49 desde que lado del fondo se saca: 0 o 1
+C 0xBB4C segun quien saca y desde donde
+C 0xBB4F al otro lado
+C 0xBB52 la pelota, a lo ancho
+C 0xBB55 hacia la derecha
+C 0xBB58 quien saca
+C 0xBB5D o hacia la izquierda
+C 0xBB60 hacia donde va la pelota a lo largo: 1 o -1
+C 0xBB63 cruzada
+C 0xBB66 desde que lado del fondo se saca: 0 o 1
+C 0xBB69 segun quien saca y desde donde
+C 0xBB6C hacia el otro lado
+C 0xBB6F hacia donde va la pelota a lo ancho: 1 o -1
+L 0xBB72 publico_mira_al_que_saca
+C 0xBB72 de entrada, a la izquierda
+C 0xBB75 quien saca
+C 0xBB78 ¿saca la derecha?
+C 0xBB7A pues a la derecha
+C 0xBB7F la pila del BASIC, guardada
+B 0xBB84 ===== EL PUNTO =====
+L 0xBB84 juega_un_punto USR5: del saque a que alguien lo gana. Devuelve 0 si es de la izquierda, 1 si es de la derecha y 2 si el saque ha sido malo
+C 0xBB84 la pila del BASIC, guardada
+C 0xBB8D el resultado va donde estaba el parametro
+C 0xBB8F donde quiere el BASIC el resultado
+C 0xBB92 quien saca
+C 0xBB95 quien le ha dado el ultimo
+C 0xBB98 cualquier cosa menos cero: hay saque
+C 0xBB9A distinto de cero mientras dura el saque
+C 0xBB9D un paso a lo largo en cada vuelta
+C 0xBB9F cada cuantas vueltas avanza a lo largo
+C 0xBBA2 lo que falta para el siguiente paso a lo largo
+C 0xBBA5 y a lo ancho, uno de cada dos: el saque sale en diagonal
+C 0xBBA7 cada cuantas vueltas avanza a lo ancho
+C 0xBBAA lo que falta para el siguiente paso a lo ancho
+C 0xBBAD nadie esta dando un raquetazo, y no ha pasado nada
+C 0xBBAE el jugador 0: boton ya apretado
+C 0xBBB1 el jugador 0: el raquetazo en marcha
+C 0xBBB4 el jugador 1: boton ya apretado
+C 0xBBB7 el jugador 1: el raquetazo en marcha
+C 0xBBBA el jugador 2: boton ya apretado
+C 0xBBBD el jugador 2: el raquetazo en marcha
+C 0xBBC0 el jugador 3: boton ya apretado
+C 0xBBC3 el jugador 3: el raquetazo en marcha
+C 0xBBC6 botes en el campo de la izquierda
+C 0xBBC9 botes en el campo de la derecha
+C 0xBBCC 0FFh si la pelota ha dado en la red
+C 0xBBCF 0FFh si la pelota se ha ido fuera
+C 0xBBD2 0FFh si la pelota se ha parado
+C 0xBBD5 0FFh si se ha devuelto un saque sin dejarlo botar
+C 0xBBD8 60 vueltas sin que nadie pueda darle: el saque no se toca hasta que pasa la red
+C 0xBBDA vueltas que faltan para que se pueda dar a la pelota
+C 0xBBDD el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+C 0xBBE0 ¿saca una persona?
+C 0xBBE6 en la demostracion saca el MSX
+C 0xBBE9 quien saca
+C 0xBBED y contra el MSX, cuando saca la izquierda
+L 0xBBF0 saca_el_msx
+C 0xBBF0 tres esperas
+C 0xBBF2 de 65.536 vueltas
+L 0xBBF5 espera_del_msx
+C 0xBBFD el azar, otra vez R
+C 0xBC01 de 3 a 6: la altura a la que le da
+C 0xBC03 y saca
+L 0xBC06 bota_la_pelota Mientras el que saca no aprieta el boton, la pelota sube y baja en su mano
+C 0xBC06 veinte alturas
+C 0xBC08 el sube y baja
+L 0xBC0B una_altura
+C 0xBC0C la altura de ahora
+C 0xBC12 la pelota, su altura
+C 0xBC1C la pelota, su altura
+C 0xBC22 quien saca
+C 0xBC26 dos bytes por mando
+C 0xBC29 la rutina que lee al que saca
+C 0xBC31 donde volver
+C 0xBC35 la lee
+L 0xBC36 mira_si_saca
+C 0xBC36 el boton
+C 0xBC38 saca
+C 0xBC3B una espera de 4.000 vueltas
+L 0xBC3E espera_del_saque
+C 0xBC44 el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+C 0xBC47 contra el MSX, la izquierda no tiene mando
+C 0xBC4B quien saca
+C 0xBC4F el que saca no se mueve
+C 0xBC52 los demas, si
+C 0xBC55 el jugador 0: donde esta a lo largo
+C 0xBC59 mueve al 0
+C 0xBC5D lo dibuja
+L 0xBC60 mueve_al_1
+C 0xBC60 quien saca
+C 0xBC64 si saca el, no
+C 0xBC6A el jugador 1: donde esta a lo largo
+C 0xBC6E mueve al 1
+C 0xBC73 lo dibuja
+L 0xBC76 mueve_al_2
+C 0xBC76 el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+C 0xBC7B solo en dobles
+C 0xBC7E quien saca
+C 0xBC83 si saca el, no
+C 0xBC89 el jugador 2: donde esta a lo largo
+C 0xBC8D mueve al 2
+C 0xBC92 lo dibuja
+L 0xBC95 mueve_al_3
+C 0xBC95 quien saca
+C 0xBC9A si saca el, no
+C 0xBCA0 el jugador 3: donde esta a lo largo
+C 0xBCA4 mueve al 3
+C 0xBCA9 lo dibuja
+L 0xBCAC siguiente_altura_de_la_mano
+C 0xBCAF las veinte
+C 0xBCB2 y otra vez
+L 0xBCD1 la_tira Aprieta el boton: la altura de ahora decide el saque
+C 0xBCD3 la altura a la que estaba
+L 0xBCD5 saque
+C 0xBCD5 por debajo de 4
+C 0xBCDA 100, que se queda en 80: la pelota pasa la red
+L 0xBCDF saque_bajo
+C 0xBCDF 80, que se queda en 60: saque corto
+L 0xBCE1 sale_el_saque
+C 0xBCE1 cuanto dura el bote, en vueltas
+C 0xBCE7 el ruido del raquetazo
+C 0xBCED el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+C 0xBCF2 si juegan personas, cada uno donde este
+C 0xBCF5 -45: el jugador del MSX se adelanta un poco
+C 0xBCF8 el jugador 0: donde esta a lo largo
+C 0xBCFC contra el MSX, solo ese
+C 0xBCFF 45: en la demostracion, tambien el otro
+C 0xBD02 el jugador 1: donde esta a lo largo
+L 0xBD05 vuelta Una vuelta del juego: espera, pelota, jugadores, raquetazos y mirar si ha acabado
+C 0xBD05 la velocidad elegida al empezar
+L 0xBD08 espera_de_la_vuelta
+C 0xBD0B un NOP para afinar la espera
+C 0xBD0E un paso de la pelota
+C 0xBD11 lo que manda el 0
+C 0xBD14 el jugador 0: donde esta a lo largo
+C 0xBD19 el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+C 0xBD1C con dos o cuatro personas, lo lleva una
+C 0xBD21 y si no, el MSX
+L 0xBD27 el_0_es_una_persona
+C 0xBD28 lo mueve
+L 0xBD2B dibuja_al_0
+C 0xBD2C lo dibuja
+C 0xBD2F lo que manda el 1
+C 0xBD32 el jugador 1: donde esta a lo largo
+C 0xBD37 el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+C 0xBD3B al 1 solo lo lleva el MSX en la demostracion
+L 0xBD44 el_1_es_una_persona
+C 0xBD45 lo mueve
+L 0xBD48 dibuja_al_1
+C 0xBD4A lo dibuja
+C 0xBD4D el modo: 0 demostracion, 1 contra el MSX, 2 uno contra uno, 3 dobles
+C 0xBD52 solo en dobles
+C 0xBD55 lo que manda el 2
+C 0xBD58 el jugador 2: donde esta a lo largo
+C 0xBD5C lo mueve
+C 0xBD61 lo dibuja
+C 0xBD64 lo que manda el 3
+C 0xBD67 el jugador 3: donde esta a lo largo
+C 0xBD6B lo mueve
+C 0xBD70 lo dibuja
+L 0xBD73 cuenta_del_saque
+C 0xBD73 vueltas que faltan para que se pueda dar a la pelota
+C 0xBD77 ya se puede dar
+C 0xBD7A una vuelta menos
+C 0xBD7B vueltas que faltan para que se pueda dar a la pelota
+L 0xBD81 se_puede_dar
+C 0xBD81 0FFh si la pelota ha dado en la red
+C 0xBD85 si ha dado en la red, no
+C 0xBD88 0FFh si se ha devuelto un saque sin dejarlo botar
+C 0xBD8C ni si el saque se ha devuelto mal
+C 0xBD8F botes en el campo de la derecha
+C 0xBD92 ni si ha botado dos veces en la derecha
+C 0xBD97 botes en el campo de la izquierda
+C 0xBD9A ni dos en la izquierda
+C 0xBD9F mira si alguien le da
+L 0xBDA2 mira_si_acaba
+C 0xBDA2 0FFh si la pelota se ha ido fuera
+C 0xBDA6 la pelota sigue dentro
+C 0xBDA9 distinto de cero mientras dura el saque
+C 0xBDAD ¿era el saque?
+C 0xBDB0 0FFh si la pelota ha dado en la red
+C 0xBDB4 un saque a la red: es malo
+L 0xBDB7 fuera
+C 0xBDB7 ¿saque devuelto sin botar?
+C 0xBDBB lo pierde el que lo devolvio
+C 0xBDBE quien le ha dado el ultimo
+C 0xBDC1 ¿quien le dio el ultimo?
+C 0xBDC6 le dio la derecha: si boto en la derecha
+C 0xBDCA es punto de la izquierda
+C 0xBDCD botes en el campo de la izquierda
+C 0xBDD1 y si no boto en la izquierda, se fue fuera: tambien
+C 0xBDD4 boto en la izquierda y se salio: punto de la derecha
+L 0xBDD7 fuera_y_le_dio_la_izquierda
+C 0xBDD7 botes en el campo de la izquierda
+C 0xBDDB si boto en la izquierda, punto de la derecha
+C 0xBDDE botes en el campo de la derecha
+C 0xBDE2 y si no boto en la derecha, tambien
+C 0xBDE5 boto bien: punto de la izquierda
+L 0xBDE8 sigue_dentro
+C 0xBDE8 0FFh si la pelota se ha parado
+C 0xBDEC si no se ha parado, otra vuelta. Lo que sigue no se ejecuta nunca
+C 0xBDEF 0FFh si la pelota ha dado en la red
+C 0xBDF3 parada sin tocar la red
+L 0xBDF6 punto_del_contrario
+C 0xBDF6 quien le ha dado el ultimo
+C 0xBDFB le dio la izquierda: punto de la derecha
+C 0xBDFE le dio la derecha: punto de la izquierda
+L 0xBE01 parada_en_el_campo Solo se llega con la pelota parada, y no se para nunca
+C 0xBE01 0FFh si se ha devuelto un saque sin dejarlo botar
+C 0xBE08 la pelota, a lo largo
+C 0xBE0B ¿en que campo?
+C 0xBE10 quien le ha dado el ultimo
+C 0xBE15 en la izquierda, y le dio la izquierda
+C 0xBE18 botes en el campo de la derecha
+C 0xBE1C en la izquierda sin botar en la derecha
+L 0xBE22 parada_en_la_derecha
+C 0xBE22 quien le ha dado el ultimo
+C 0xBE27 en la derecha, y le dio la derecha
+C 0xBE2A botes en el campo de la izquierda
+C 0xBE2E en la derecha sin botar en la izquierda
+L 0xBE34 mira_el_publico Los espectadores siguen la pelota con la cabeza
+C 0xBE34 la pelota, a lo largo
+C 0xBE3A cuanto se ha alejado de la red
+C 0xBE3D 25 pasos
+C 0xBE43 mas lejos
+C 0xBE46 cerca: de frente
+L 0xBE4D publico_sigue_la_pelota
+C 0xBE4E la pelota esta en la izquierda
+C 0xBE51 esta en la derecha
+L 0xBE57 publico_a_la_izquierda
+C 0xBE57 hacia la izquierda
+L 0xBE5D gana_la_izquierda
+C 0xBE5D 0
+L 0xBE61 gana_la_derecha
+C 0xBE61 1
+L 0xBE66 saque_malo
+C 0xBE66 2
+L 0xBE68 acaba_el_punto
+C 0xBE68 donde quiere el BASIC el resultado
+C 0xBE6B al BASIC, como valor de USR5
+C 0xBE6D el byte alto, a cero
+C 0xBE74 las tres voces, calladas
+C 0xBE77 que voces suenan, y cual lleva ruido
+C 0xBE7C y el PSG, como al encender
+C 0xBE81 la pila del BASIC, guardada
